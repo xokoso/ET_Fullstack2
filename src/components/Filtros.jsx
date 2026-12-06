@@ -1,6 +1,6 @@
 import { Form } from 'react-bootstrap'
 
-const GENEROS = ['Todos', 'Rock', 'Pop', 'Jazz', 'Electronic', 'Hip Hop']
+const GENEROS = ['Todos', 'Rock', 'Metal', 'Pop', 'Jazz', 'Electronic', 'Hip Hop']
 const FORMATOS = ['Todos', 'Vinilo', 'CD', 'Cassette']
 
 export default function Filtros({ genero, setGenero, formato, setFormato, precioMax, setPrecioMax }) {

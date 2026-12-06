@@ -21,3 +21,4 @@ a { color: var(--cyan); text-decoration: none; }
   --bs-btn-active-bg: var(--cyan); --bs-btn-active-color: #000; }
 .form-control:focus, .form-select:focus { border-color: var(--cyan); box-shadow: 0 0 0 .2rem rgba(0,240,255,.25); }
 .form-check-input:checked { background-color: var(--neon); border-color: var(--neon); }
+.disco-card img { aspect-ratio: 1; object-fit: cover; }

@@ -9,7 +9,7 @@ export default function DiscoCard({ disco }) {
       <Card.Body className="d-flex flex-column">
         <Badge bg="dark" className="align-self-start mb-2" style={{ color: '#00f0ff' }}>{disco.formato}</Badge>
         <Card.Title className="fs-6">{disco.titulo}</Card.Title>
-        <Card.Text className="text-secondary small">{disco.artista} · {disco.anio}</Card.Text>
+        <Card.Text className="text-secondary small">{disco.artista}{disco.anio ? ` · ${disco.anio}` : ''}</Card.Text>
         <div className="mt-auto d-flex justify-content-between align-items-center">
           <strong style={{ color: '#00ff66' }}>${disco.precio.toLocaleString('es-CL')}</strong>
           <Button size="sm" className="btn-neon">Añadir</Button>
