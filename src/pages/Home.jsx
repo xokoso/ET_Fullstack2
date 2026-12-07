@@ -3,7 +3,7 @@ import { Container, Row, Col, Form } from 'react-bootstrap'
 import Filtros from '../components/Filtros'
 import DiscoCard from '../components/DiscoCard'
 
-const DISCOS = [
+export const DISCOS = [
   // Linkin Park
   { id: 1, titulo: 'Hybrid Theory', artista: 'Linkin Park', anio: 2000, genero: 'Rock', formato: 'CD', precio: 12990, imagen: 'HybridTheory.jpg' },
   { id: 2, titulo: 'Hybrid Theory (20th Anniversary)', artista: 'Linkin Park', anio: 2020, genero: 'Rock', formato: 'Vinilo', precio: 39990, imagen: 'HybridTheory20Year.jpg' },

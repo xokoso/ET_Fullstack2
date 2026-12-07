@@ -1,6 +1,9 @@
 import { Card, Badge, Button } from 'react-bootstrap'
+import { useCart } from '../context/CartContext'
 
 export default function DiscoCard({ disco }) {
+  const { agregar } = useCart()
+
   return (
     <Card className="disco-card h-100 text-light">
       {disco.imagen
@@ -12,7 +15,7 @@ export default function DiscoCard({ disco }) {
         <Card.Text className="text-secondary small">{disco.artista}{disco.anio ? ` · ${disco.anio}` : ''}</Card.Text>
         <div className="mt-auto d-flex justify-content-between align-items-center">
           <strong style={{ color: '#00ff66' }}>${disco.precio.toLocaleString('es-CL')}</strong>
-          <Button size="sm" className="btn-neon">Añadir</Button>
+          <Button size="sm" className="btn-neon" onClick={() => agregar(disco)}>Añadir</Button>
         </div>
       </Card.Body>
     </Card>
