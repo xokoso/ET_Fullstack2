@@ -1,7 +1,10 @@
 import { useState } from 'react'
-import { Container, Row, Col, Form, Button } from 'react-bootstrap'
+import { Container, Row, Col, Form, Button, Alert } from 'react-bootstrap'
 import { Link, useNavigate } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
+import { useAuth } from '../context/AuthContext'
+import { useProductos } from '../context/ProductosContext'
+import { crearTransaccion } from '../services/webpay'
 
 const CAMPOS = [
   ['nombre', 'Nombre completo'],
@@ -12,9 +15,20 @@ const CAMPOS = [
 ]
 
 export default function Checkout() {
-  const { items, total, vaciar } = useCart()
-  const [envio, setEnvio] = useState({})
+  const { items, total } = useCart()
+  const { usuario } = useAuth()
+  const { productos } = useProductos()
   const navigate = useNavigate()
+  // Datos de envío precargados con los de la cuenta
+  const [envio, setEnvio] = useState({
+    nombre: `${usuario?.nombre ?? ''} ${usuario?.apellidos ?? ''}`.trim(),
+    correo: usuario?.correo ?? '',
+    region: usuario?.region ?? '',
+    comuna: usuario?.comuna ?? '',
+    direccion: usuario?.direccion ?? '',
+  })
+
+  const sinStock = items.filter(i => (productos.find(p => p.id === i.id)?.stock ?? 0) < i.cantidad)
 
   if (items.length === 0) {
     return (
@@ -27,10 +41,10 @@ export default function Checkout() {
 
   const pagar = e => {
     e.preventDefault()
-    // SIMULADO: aquí se reemplazará por la llamada al order-payment-service (Webpay)
+    // Crea la transacción y redirige a la pasarela. El carrito se vacía solo cuando el pago se aprueba.
     const orden = { numero: Date.now(), items, total, envio }
-    vaciar()
-    navigate('/pago-exitoso', { state: orden })
+    const token = crearTransaccion(orden)
+    navigate(`/webpay/${token}`)
   }
 
   return (
@@ -40,14 +54,19 @@ export default function Checkout() {
         <Col md={7} className="mb-4">
           <Form onSubmit={pagar} className="panel p-4">
             <h5 className="mb-3">Datos de envío</h5>
+            {sinStock.length > 0 && (
+              <Alert variant="danger" className="py-2">
+                Sin stock suficiente: {sinStock.map(i => i.titulo).join(', ')}. Ajusta tu carrito para continuar.
+              </Alert>
+            )}
             {CAMPOS.map(([name, label]) => (
               <Form.Group className="mb-3" key={name}>
                 <Form.Label>{label}</Form.Label>
-                <Form.Control required type={name === 'correo' ? 'email' : 'text'}
+                <Form.Control required type={name === 'correo' ? 'email' : 'text'} value={envio[name] ?? ''}
                   onChange={e => setEnvio({ ...envio, [name]: e.target.value })} />
               </Form.Group>
             ))}
-            <Button type="submit" className="btn-neon w-100">Pagar ${total.toLocaleString('es-CL')}</Button>
+            <Button type="submit" className="btn-neon w-100" disabled={sinStock.length > 0}>Pagar ${total.toLocaleString('es-CL')}</Button>
           </Form>
         </Col>
         <Col md={5}>
