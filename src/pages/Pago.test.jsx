@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect } from 'vitest';
 import Pago from './Pago';
@@ -53,5 +53,27 @@ describe('Página Pago', () => {
     expect(screen.getByText('Meteora')).toBeInTheDocument();
     expect(screen.getByText(/Total: \$42\.980/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Seguir comprando/i })).toHaveAttribute('href', '/');
+  });
+
+  it('avisa a qué correo se envió la boleta y permite ver el correo', () => {
+    const ordenMock = {
+      numero: 111,
+      total: 12990,
+      envio: { nombre: 'Ana', correo: 'ana@gmail.com', direccion: 'Calle 1', comuna: 'Santiago' },
+      items: [{ id: 1, titulo: 'Hybrid Theory', cantidad: 1, precio: 12990 }],
+      pago: { tarjeta: '6623', autorizacion: '123456' },
+    };
+
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/pago-exitoso', state: ordenMock }]}>
+        <Pago ok={true} />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('ana@gmail.com')).toBeInTheDocument();
+    expect(screen.getByText(/tarjeta terminada en 6623/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Ver correo/i }));
+    expect(screen.getByText(/Tu boleta N° 111 - DISCORAMA/i)).toBeInTheDocument();
   });
 });

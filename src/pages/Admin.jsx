@@ -1,7 +1,10 @@
 import { useState } from 'react'
-import { Container, Tabs, Tab, Table, Modal, Form, Button, Badge } from 'react-bootstrap'
-import { DISCOS } from './Home'
+import { Container, Tabs, Tab, Table, Modal, Form, Button, Badge, Alert } from 'react-bootstrap'
+import { useProductos } from '../context/ProductosContext'
+import { STOCK_CRITICO } from '../data/discos'
 
+
+//datos precargados
 const USUARIOS = [
   { id: 1, run: '123456785', nombre: 'Ana Pérez', correo: 'ana@gmail.com', rol: 'CLIENTE', comuna: 'Santiago' },
   { id: 2, run: '111111111', nombre: 'Luis Rojas', correo: 'luis@duoc.cl', rol: 'VENDEDOR', comuna: 'Maipú' },
@@ -20,8 +23,9 @@ const BOLETAS = [
 const clp = n => `$${n.toLocaleString('es-CL')}`
 
 export default function Admin() {
-  const [productos, setProductos] = useState(DISCOS)
+  const { productos, actualizar, cambiarStock, eliminar } = useProductos()
   const [editando, setEditando] = useState(null)
+  const [aEliminar, setAEliminar] = useState(null)
   const [boleta, setBoleta] = useState(null)
 
   const cambiar = e => setEditando({
@@ -30,8 +34,15 @@ export default function Admin() {
   })
 
   const guardar = () => {
-    setProductos(productos.map(p => (p.id === editando.id ? editando : p)))
+    actualizar(editando)
     setEditando(null)
+  }
+
+  const criticos = productos.filter(p => p.stock <= STOCK_CRITICO)
+
+  const confirmarEliminar = () => {
+    eliminar(aEliminar.id)
+    setAEliminar(null)
   }
 
   return (
@@ -41,21 +52,66 @@ export default function Admin() {
       <Tabs defaultActiveKey="productos" className="mb-3">
         <Tab eventKey="productos" title="Productos">
           <div className="panel p-3">
+            {criticos.length > 0 && (
+              <Alert variant="warning" className="py-2">
+                ⚠️ {criticos.length} producto{criticos.length > 1 ? 's' : ''} con stock crítico (≤ {STOCK_CRITICO}):{' '}
+                {criticos.map(p => p.titulo).join(', ')}
+              </Alert>
+            )}
+
             <Table hover responsive className="align-middle mb-0">
               <thead>
-                <tr><th>ID</th><th>Nombre</th><th>Artista</th><th>Formato</th><th>Precio</th><th></th></tr>
+                <tr><th>ID</th><th>Nombre</th><th>Artista</th><th>Formato</th><th>Precio</th><th>Stock</th><th></th></tr>
               </thead>
               <tbody>
                 {productos.map(p => (
-                  <tr key={p.id}>
+                  <tr key={p.id} className={p.stock <= STOCK_CRITICO ? 'table-danger' : ''}>
                     <td>{p.id}</td>
                     <td>{p.titulo}</td>
                     <td>{p.artista}</td>
                     <td>{p.formato}</td>
                     <td>{clp(p.precio)}</td>
-                    <td className="text-end">
-                      <Button size="sm" className="btn-cyan" onClick={() => setEditando({ descripcion: '', ...p })}>
+                    <td style={{ minWidth: 190 }}>
+                      <div className="d-flex align-items-center gap-1">
+                        <Button
+                          size="sm"
+                          variant="outline-secondary"
+                          aria-label={`Restar stock de ${p.titulo}`}
+                          disabled={p.stock <= 0}
+                          onClick={() => cambiarStock(p.id, p.stock - 1)}
+                        >
+                          −
+                        </Button>
+                        <Form.Control
+                          size="sm"
+                          type="number"
+                          min="0"
+                          style={{ width: 70 }}
+                          aria-label={`Stock de ${p.titulo}`}
+                          value={p.stock}
+                          onChange={e => cambiarStock(p.id, e.target.value)}
+                        />
+                        <Button
+                          size="sm"
+                          variant="outline-secondary"
+                          aria-label={`Sumar stock a ${p.titulo}`}
+                          onClick={() => cambiarStock(p.id, p.stock + 1)}
+                        >
+                          +
+                        </Button>
+                        {p.stock <= STOCK_CRITICO && (
+                          <Badge bg={p.stock === 0 ? 'danger' : 'warning'} text={p.stock === 0 ? undefined : 'dark'}>
+                            {p.stock === 0 ? 'Agotado' : 'Crítico'}
+                          </Badge>
+                        )}
+                      </div>
+                    </td>
+                    <td className="text-end text-nowrap">
+                      <Button size="sm" className="btn-cyan me-2" onClick={() => setEditando({ descripcion: '', ...p })}>
                         Editar
+                      </Button>
+                      <Button size="sm" variant="outline-danger" onClick={() => setAEliminar(p)}>
+                        Eliminar
                       </Button>
                     </td>
                   </tr>
@@ -134,6 +190,18 @@ export default function Admin() {
         <Modal.Footer>
           <Button variant="outline-secondary" onClick={() => setEditando(null)}>Cancelar</Button>
           <Button className="btn-neon" onClick={guardar}>Guardar</Button>
+        </Modal.Footer>
+      </Modal>
+
+      {/* Confirmar eliminación */}
+      <Modal show={!!aEliminar} onHide={() => setAEliminar(null)} centered>
+        <Modal.Header closeButton><Modal.Title>Eliminar producto</Modal.Title></Modal.Header>
+        <Modal.Body>
+          ¿Seguro que deseas eliminar <strong>{aEliminar?.titulo}</strong>? Esta acción no se puede deshacer.
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="outline-secondary" onClick={() => setAEliminar(null)}>Cancelar</Button>
+          <Button variant="danger" onClick={confirmarEliminar}>Eliminar</Button>
         </Modal.Footer>
       </Modal>
 

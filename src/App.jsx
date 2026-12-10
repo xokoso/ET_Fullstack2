@@ -1,5 +1,9 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { CartProvider } from './context/CartContext'
+import { ProductosProvider } from './context/ProductosContext'
+import { AuthProvider } from './context/AuthContext'
+import RutaProtegida from './components/RutaProtegida'
+import Webpay from './pages/Webpay'
 import Navigation from './components/Navigation'
 import Home from './pages/Home'
 import Login from './pages/Login'
@@ -11,6 +15,8 @@ import Pago from './pages/Pago'
 
 export default function App() {
   return (
+    <AuthProvider>
+    <ProductosProvider>
     <CartProvider>
       <BrowserRouter>
         <Navigation />
@@ -20,11 +26,14 @@ export default function App() {
           <Route path="/registro" element={<Registro />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/carrito" element={<Carrito />} />
-          <Route path="/checkout" element={<Checkout />} />
+          <Route path="/checkout" element={<RutaProtegida><Checkout /></RutaProtegida>} />
+          <Route path="/webpay/:token" element={<RutaProtegida><Webpay /></RutaProtegida>} />
           <Route path="/pago-exitoso" element={<Pago ok />} />
           <Route path="/pago-error" element={<Pago />} />
         </Routes>
       </BrowserRouter>
     </CartProvider>
+    </ProductosProvider>
+    </AuthProvider>
   )
 }
