@@ -2,7 +2,6 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import Login from './Login';
-import { AuthProvider } from '../context/AuthContext';
 
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => ({
@@ -10,16 +9,45 @@ vi.mock('react-router-dom', async () => ({
   useNavigate: () => mockNavigate,
 }));
 
+const mockIniciarSesion = vi.fn((datos) => {
+  localStorage.setItem('sesion', JSON.stringify(datos));
+});
+
+const mockCerrarSesion = vi.fn(() => {
+  localStorage.removeItem('sesion');
+});
+
+const mockLogin = vi.fn((correo, password) => {
+  const usuarios = JSON.parse(localStorage.getItem('usuarios') || '[]');
+  const u = usuarios.find(
+    (x) => x.correo === correo.trim().toLowerCase() && x.password === password
+  );
+  if (!u) return { ok: false, error: 'Correo o contraseña incorrectos.' };
+  const publico = { ...u };
+  delete publico.password;
+  mockIniciarSesion(publico);
+  return { ok: true };
+});
+
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({
+    usuario: JSON.parse(localStorage.getItem('sesion') || 'null'),
+    iniciarSesion: mockIniciarSesion,
+    cerrarSesion: mockCerrarSesion,
+    login: mockLogin,
+  }),
+}));
+
 const renderLogin = () =>
   render(
     <MemoryRouter>
-      <AuthProvider><Login /></AuthProvider>
+      <Login />
     </MemoryRouter>
   );
 
 beforeEach(() => {
   localStorage.clear();
-  mockNavigate.mockClear();
+  vi.clearAllMocks();
 });
 
 describe('Página Login', () => {
@@ -58,9 +86,10 @@ describe('Página Login', () => {
   });
 
   it('inicia sesión con una cuenta registrada y redirige', () => {
-    localStorage.setItem('usuarios', JSON.stringify([
-      { id: 1, nombre: 'Ana', correo: 'ana@gmail.com', password: '123456' },
-    ]));
+    localStorage.setItem(
+      'usuarios',
+      JSON.stringify([{ id: 1, nombre: 'Ana', correo: 'ana@gmail.com', password: '123456' }])
+    );
     const { container } = renderLogin();
     fireEvent.change(container.querySelector('input[type="email"]'), { target: { value: 'ana@gmail.com' } });
     fireEvent.change(container.querySelector('input[type="password"]'), { target: { value: '123456' } });

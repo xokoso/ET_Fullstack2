@@ -1,24 +1,35 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import Admin from './Admin';
+import { ProductosProvider } from '../context/ProductosContext';
 
-vi.mock('./Home', () => ({
-  DISCOS: [
-    { id: 1, titulo: 'Hybrid Theory', artista: 'Linkin Park', formato: 'LP', precio: 12990 },
-    { id: 2, titulo: 'Nightmare', artista: 'Avenged Sevenfold', formato: 'LP', precio: 29990 }
-  ]
-}));
+const productosMock = [
+  { id: 1, titulo: 'Hybrid Theory', artista: 'Linkin Park', formato: 'LP', precio: 12990, stock: 10 },
+  { id: 2, titulo: 'Nightmare', artista: 'Avenged Sevenfold', formato: 'LP', precio: 29990, stock: 5 },
+];
+
+const renderAdmin = () =>
+  render(
+    <ProductosProvider>
+      <Admin />
+    </ProductosProvider>
+  );
 
 describe('Página Admin', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem('productos', JSON.stringify(productosMock));
+  });
+
   it('renderiza el panel y la tabla de productos', () => {
-    render(<Admin />);
+    renderAdmin();
     expect(screen.getByText(/Panel de administración/i)).toBeInTheDocument();
     expect(screen.getByText('Hybrid Theory')).toBeInTheDocument();
     expect(screen.getByText('Nightmare')).toBeInTheDocument();
   });
 
   it('permite editar el nombre y precio de un producto desde el modal', () => {
-    render(<Admin />);
+    renderAdmin();
 
     const botonesEditar = screen.getAllByRole('button', { name: /Editar/i });
     fireEvent.click(botonesEditar[0]);
@@ -32,7 +43,7 @@ describe('Página Admin', () => {
   });
 
   it('cambia a la pestaña de boletas y abre el detalle de una boleta', () => {
-    render(<Admin />);
+    renderAdmin();
 
     fireEvent.click(screen.getByRole('tab', { name: /Boletas/i }));
     expect(screen.getByText('#1001')).toBeInTheDocument();

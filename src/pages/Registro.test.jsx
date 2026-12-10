@@ -2,7 +2,6 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import Registro from './Registro';
-import { AuthProvider } from '../context/AuthContext';
 
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => ({
@@ -10,16 +9,47 @@ vi.mock('react-router-dom', async () => ({
   useNavigate: () => mockNavigate,
 }));
 
+const mockIniciarSesion = vi.fn((datos) => {
+  localStorage.setItem('sesion', JSON.stringify(datos));
+});
+
+const mockCerrarSesion = vi.fn(() => {
+  localStorage.removeItem('sesion');
+});
+
+const mockRegistrar = vi.fn((datos) => {
+  const usuarios = JSON.parse(localStorage.getItem('usuarios') || '[]');
+  const correo = datos.correo.trim().toLowerCase();
+  if (usuarios.some((u) => u.correo === correo)) {
+    return { ok: false, error: 'Ya existe una cuenta con ese correo.' };
+  }
+  const nuevo = { id: Date.now(), ...datos, correo };
+  localStorage.setItem('usuarios', JSON.stringify([...usuarios, nuevo]));
+  const publico = { ...nuevo };
+  delete publico.password;
+  mockIniciarSesion(publico);
+  return { ok: true };
+});
+
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({
+    usuario: JSON.parse(localStorage.getItem('sesion') || 'null'),
+    iniciarSesion: mockIniciarSesion,
+    cerrarSesion: mockCerrarSesion,
+    registrar: mockRegistrar,
+  }),
+}));
+
 const renderRegistro = () =>
   render(
     <MemoryRouter>
-      <AuthProvider><Registro /></AuthProvider>
+      <Registro />
     </MemoryRouter>
   );
 
 beforeEach(() => {
   localStorage.clear();
-  mockNavigate.mockClear();
+  vi.clearAllMocks();
 });
 
 describe('Página Registro', () => {
