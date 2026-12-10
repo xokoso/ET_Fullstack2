@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext'
 
 export default function Navigation() {
   const { cantidadTotal, total } = useCart()
-  const { usuario, logout } = useAuth()
+  const { usuario, cerrarSesion: logout } = useAuth()
   const { pathname } = useLocation()
   const navigate = useNavigate()
 

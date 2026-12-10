@@ -1,3 +1,4 @@
+import GoogleBoton from '../components/GoogleBoton'
 import { useState } from 'react'
 import { Container, Form, Button, Row, Col, Alert } from 'react-bootstrap'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -46,7 +47,7 @@ export default function Registro() {
             ))}
           </Row>
           <Button type="submit" className="btn-neon w-100 mb-2">Registrarme</Button>
-          <Button variant="outline-light" className="w-100">Continuar con Google</Button>
+          <GoogleBoton />
         </Form>
         <p className="mt-3 mb-0 small">¿Ya tienes cuenta? <Link to="/login" state={state}>Inicia sesión</Link></p>
       </div>

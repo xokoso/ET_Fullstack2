@@ -1,3 +1,4 @@
+import GoogleBoton from '../components/GoogleBoton'
 import { useState } from 'react'
 import { Container, Form, Button, Alert } from 'react-bootstrap'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -34,7 +35,7 @@ export default function Login() {
             <Form.Control type="password" required value={password} onChange={e => setPassword(e.target.value)} />
           </Form.Group>
           <Button type="submit" className="btn-neon w-100 mb-2">Entrar</Button>
-          <Button variant="outline-light" className="w-100">Continuar con Google</Button>
+          <GoogleBoton />
         </Form>
         <p className="mt-3 mb-0 small">¿No tienes cuenta? <Link to="/registro" state={state}>Regístrate</Link></p>
       </div>
