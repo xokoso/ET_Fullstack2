@@ -6,16 +6,18 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
+import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/auth")
+@CrossOrigin(origins = "*")
 public class AuthController {
     private final UsuarioRepository usuarios;
     private final JwtService jwt;
     private final RestClient http = RestClient.create();
 
-    @Value("${google.client-id}")
+    @Value("${google.client-id:}")
     private String clientId;
 
     record GoogleRequest(String credential) {}
@@ -25,8 +27,17 @@ public class AuthController {
         this.jwt = jwt;
     }
 
+    @GetMapping("/usuarios")
+    public List<Usuario> listarUsuarios() {
+        return usuarios.findAll();
+    }
+
     @PostMapping("/google")
     public Map<String, String> google(@RequestBody GoogleRequest req) {
+        if (clientId.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Google no está configurado en el servidor");
+        }
+
         Map<String, Object> info;
         try {
             info = http.get()
@@ -36,12 +47,14 @@ public class AuthController {
         } catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token de Google inválido");
         }
-        if (info == null || !clientId.equals(info.get("aud")) || !"true".equals(String.valueOf(info.get("email_verified")))) {
+
+        if (info == null || !clientId.equals(info.get("aud"))
+                || !"true".equals(String.valueOf(info.get("email_verified")))) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token de Google inválido");
         }
 
-        String correo = (String) info.get("email");
-        String nombre = (String) info.getOrDefault("name", correo);
+        String correo = String.valueOf(info.get("email")).toLowerCase();
+        String nombre = String.valueOf(info.getOrDefault("name", correo));
 
         Usuario u = usuarios.findByCorreo(correo).orElseGet(() -> {
             Usuario nuevo = new Usuario();

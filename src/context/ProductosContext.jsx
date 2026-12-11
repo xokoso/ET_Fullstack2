@@ -1,40 +1,70 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useState, useCallback } from 'react'
 import { DISCOS } from '../data/discos'
 
-const ProductosContext = createContext()
+const API_CATALOG = import.meta.env.VITE_API_CATALOG_URL || 'http://localhost:8082/api/v1'
+
+const ProductosContext = createContext({
+  productos: DISCOS,
+  actualizar: () => {},
+  cambiarStock: () => {},
+  descontarStock: () => {},
+  eliminar: () => {},
+})
 export const useProductos = () => useContext(ProductosContext)
 
-const CLAVE = 'productos'
-
 export function ProductosProvider({ children }) {
-  const [productos, setProductos] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(CLAVE)) || DISCOS } catch { return DISCOS }
-  })
+  const [productos, setProductos] = useState(DISCOS)
 
-  // Persiste los cambios y los sincroniza con otras pestañas abiertas
-  useEffect(() => { localStorage.setItem(CLAVE, JSON.stringify(productos)) }, [productos])
-  useEffect(() => {
-    const onStorage = e => {
-      if (e.key === CLAVE && e.newValue) setProductos(JSON.parse(e.newValue))
+  const cargar = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_CATALOG}/productos`)
+      if (res.ok) {
+        const data = await res.json()
+        if (Array.isArray(data) && data.length > 0) setProductos(data)
+      }
+    } catch {
+      // mantiene respaldo local si el servicio no responde
     }
-    window.addEventListener('storage', onStorage)
-    return () => window.removeEventListener('storage', onStorage)
   }, [])
 
-  const actualizar = producto =>
-    setProductos(prev => prev.map(p => (p.id === producto.id ? { ...p, ...producto } : p)))
+  useEffect(() => { cargar() }, [cargar])
 
-  const cambiarStock = (id, stock) =>
-    setProductos(prev => prev.map(p => (p.id === id ? { ...p, stock: Math.max(0, Number(stock) || 0) } : p)))
+  const persistir = async (id, cambios) => {
+    setProductos(prev => prev.map(p => (p.id === id ? { ...p, ...cambios } : p)))
+    try {
+      const res = await fetch(`${API_CATALOG}/productos/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cambios),
+      })
+      if (res.ok) {
+        const actualizado = await res.json()
+        setProductos(prev => prev.map(p => (p.id === id ? actualizado : p)))
+      }
+    } catch { /* sin conexión */ }
+  }
 
-  // Resta del stock lo comprado: items = [{ id, cantidad }]
-  const descontarStock = items =>
+  const actualizar = producto => persistir(producto.id, producto)
+  const cambiarStock = (id, stock) => persistir(id, { stock: Math.max(0, Number(stock) || 0) })
+
+  const descontarStock = items => {
     setProductos(prev => prev.map(p => {
       const comprado = items.find(i => i.id === p.id)
-      return comprado ? { ...p, stock: Math.max(0, p.stock - comprado.cantidad) } : p
+      if (!comprado) return p
+      const stock = Math.max(0, p.stock - comprado.cantidad)
+      fetch(`${API_CATALOG}/productos/${p.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ stock }),
+      }).catch(() => {})
+      return { ...p, stock }
     }))
+  }
 
-  const eliminar = id => setProductos(prev => prev.filter(p => p.id !== id))
+  const eliminar = id => {
+    setProductos(prev => prev.filter(p => p.id !== id))
+    fetch(`${API_CATALOG}/productos/${id}`, { method: 'DELETE' }).catch(() => {})
+  }
 
   return (
     <ProductosContext.Provider value={{ productos, actualizar, cambiarStock, descontarStock, eliminar }}>
