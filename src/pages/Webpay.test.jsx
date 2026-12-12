@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import Webpay from './Webpay';
 import { useCart } from '../context/CartContext';
 import { useProductos } from '../context/ProductosContext';
+import { useAuth } from '../context/AuthContext';
 import { crearTransaccion, obtenerTransaccion } from '../services/webpay';
 
 const mockNavigate = vi.fn();
@@ -13,6 +14,7 @@ vi.mock('react-router-dom', async () => ({
 }));
 vi.mock('../context/CartContext', () => ({ useCart: vi.fn() }));
 vi.mock('../context/ProductosContext', () => ({ useProductos: vi.fn() }));
+vi.mock('../context/AuthContext', () => ({ useAuth: vi.fn() }));
 
 const orden = {
   numero: 555,
@@ -21,10 +23,12 @@ const orden = {
   envio: { nombre: 'Ana', correo: 'ana@gmail.com', comuna: 'Santiago', direccion: 'Calle 1' },
 };
 
-const renderWebpay = token =>
+const renderWebpay = (token) =>
   render(
     <MemoryRouter initialEntries={[`/webpay/${token}`]}>
-      <Routes><Route path="/webpay/:token" element={<Webpay />} /></Routes>
+      <Routes>
+        <Route path="/webpay/:token" element={<Webpay />} />
+      </Routes>
     </MemoryRouter>
   );
 
@@ -37,6 +41,13 @@ describe('Pasarela Webpay (simulada)', () => {
     localStorage.clear();
     useCart.mockReturnValue({ vaciar });
     useProductos.mockReturnValue({ descontarStock });
+    useAuth.mockReturnValue({ usuario: { id: 1, nombre: 'Ana' } });
+    global.fetch = vi.fn(() =>
+      Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve({ numero: 555 }),
+      })
+    );
   });
 
   it('muestra el monto y la orden de compra', () => {

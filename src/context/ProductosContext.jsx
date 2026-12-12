@@ -1,7 +1,10 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react'
 import { DISCOS } from '../data/discos'
-
-const API_CATALOG = import.meta.env.VITE_API_CATALOG_URL || 'http://localhost:8082/api/v1'
+import {
+  listarProductos,
+  actualizarProductoApi,
+  eliminarProductoApi,
+} from '../services/productos'
 
 const ProductosContext = createContext({
   productos: DISCOS,
@@ -17,11 +20,8 @@ export function ProductosProvider({ children }) {
 
   const cargar = useCallback(async () => {
     try {
-      const res = await fetch(`${API_CATALOG}/productos`)
-      if (res.ok) {
-        const data = await res.json()
-        if (Array.isArray(data) && data.length > 0) setProductos(data)
-      }
+      const data = await listarProductos()
+      if (Array.isArray(data) && data.length > 0) setProductos(data)
     } catch {
       // mantiene respaldo local si el servicio no responde
     }
@@ -32,14 +32,9 @@ export function ProductosProvider({ children }) {
   const persistir = async (id, cambios) => {
     setProductos(prev => prev.map(p => (p.id === id ? { ...p, ...cambios } : p)))
     try {
-      const res = await fetch(`${API_CATALOG}/productos/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(cambios),
-      })
-      if (res.ok) {
-        const actualizado = await res.json()
-        setProductos(prev => prev.map(p => (p.id === id ? actualizado : p)))
+      const actualizado = await actualizarProductoApi({ id, ...cambios })
+      if (actualizado && typeof actualizado === 'object') {
+        setProductos(prev => prev.map(p => (p.id === id ? { ...p, ...actualizado } : p)))
       }
     } catch { /* sin conexión */ }
   }
@@ -52,18 +47,14 @@ export function ProductosProvider({ children }) {
       const comprado = items.find(i => i.id === p.id)
       if (!comprado) return p
       const stock = Math.max(0, p.stock - comprado.cantidad)
-      fetch(`${API_CATALOG}/productos/${p.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ stock }),
-      }).catch(() => {})
+      actualizarProductoApi({ id: p.id, stock }).catch(() => {})
       return { ...p, stock }
     }))
   }
 
   const eliminar = id => {
     setProductos(prev => prev.filter(p => p.id !== id))
-    fetch(`${API_CATALOG}/productos/${id}`, { method: 'DELETE' }).catch(() => {})
+    eliminarProductoApi(id).catch(() => {})
   }
 
   return (

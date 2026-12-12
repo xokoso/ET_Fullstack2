@@ -2,9 +2,10 @@ import { useState, useEffect, useCallback } from 'react'
 import { Container, Tabs, Tab, Table, Modal, Form, Button, Badge, Alert } from 'react-bootstrap'
 import { useProductos } from '../context/ProductosContext'
 import { STOCK_CRITICO } from '../data/discos'
+import { orderApi } from '../services/api'
+import { listarBoletas } from '../services/boletas'
 
 const API_AUTH = import.meta.env.VITE_API_AUTH_URL || 'http://localhost:8081/api/v1'
-const API_ORDER = import.meta.env.VITE_API_ORDER_URL || 'http://localhost:8083/api/v1'
 
 const clp = n => `$${Number(n || 0).toLocaleString('es-CL')}`
 const fechaCorta = f => (f ? String(f).slice(0, 10) : '')
@@ -19,13 +20,18 @@ export default function Admin() {
 
   const cargarDatos = useCallback(async () => {
     try {
-      const resU = await fetch(`${API_AUTH}/auth/usuarios`)
-      if (resU.ok) setUsuarios(await resU.json())
+      const res = await fetch(`${API_AUTH}/auth/usuarios`)
+      if (res.ok) setUsuarios(await res.json())
     } catch { /* ignora */ }
     try {
-      const resB = await fetch(`${API_ORDER}/boletas`)
-      if (resB.ok) setBoletas(await resB.json())
-    } catch { /* ignora */ }
+      const data = await listarBoletas()
+      if (Array.isArray(data)) setBoletas(data)
+    } catch {
+      try {
+        const { data } = await orderApi.get('/boletas')
+        if (Array.isArray(data)) setBoletas(data)
+      } catch { /* ignora */ }
+    }
   }, [])
 
   useEffect(() => { cargarDatos() }, [cargarDatos])
@@ -128,8 +134,8 @@ export default function Admin() {
                 <tr><th>N° boleta</th><th>Fecha</th><th>Cliente</th><th>Total</th><th>Estado</th><th></th></tr>
               </thead>
               <tbody>
-                {boletas.map(b => (
-                  <tr key={b.id}>
+                {boletas.map((b, idx) => (
+                  <tr key={b.id ?? b.numero ?? idx}>
                     <td>#{b.numero || b.id}</td>
                     <td>{fechaCorta(b.fecha)}</td>
                     <td>{b.cliente}</td>

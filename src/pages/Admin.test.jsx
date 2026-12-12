@@ -1,11 +1,44 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import Admin from './Admin';
 import { ProductosProvider } from '../context/ProductosContext';
 
-const productosMock = [
-  { id: 1, titulo: 'Hybrid Theory', artista: 'Linkin Park', formato: 'LP', precio: 12990, stock: 10 },
-  { id: 2, titulo: 'Nightmare', artista: 'Avenged Sevenfold', formato: 'LP', precio: 29990, stock: 5 },
+vi.mock('../services/api', async () => {
+  const actual = await vi.importActual('../services/api');
+  return {
+    ...actual,
+    orderApi: {
+      get: vi.fn(() =>
+        Promise.resolve({
+          data: [
+            {
+              numero: 1001,
+              cliente: 'Ana Pérez',
+              fecha: '2026-12-01',
+              total: 12990,
+              estado: 'PAGADA',
+              items: [{ titulo: 'Hybrid Theory', cantidad: 1, precio: 12990 }],
+            },
+          ],
+        })
+      ),
+      post: vi.fn(() => Promise.resolve({ data: {} })),
+      interceptors: {
+        request: { use: vi.fn() },
+        response: { use: vi.fn() },
+      },
+    },
+  };
+});
+
+const boletasMock = [
+  {
+    numero: 1001,
+    cliente: 'Ana Pérez',
+    fecha: '2026-12-01',
+    total: 12990,
+    items: [{ titulo: 'Hybrid Theory', cantidad: 1, precio: 12990 }],
+  },
 ];
 
 const renderAdmin = () =>
@@ -18,7 +51,19 @@ const renderAdmin = () =>
 describe('Página Admin', () => {
   beforeEach(() => {
     localStorage.clear();
-    localStorage.setItem('productos', JSON.stringify(productosMock));
+    vi.restoreAllMocks();
+    global.fetch = vi.fn((url) => {
+      if (String(url).includes('/boletas')) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve(boletasMock),
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve([]),
+      });
+    });
   });
 
   it('renderiza el panel y la tabla de productos', () => {
@@ -42,11 +87,11 @@ describe('Página Admin', () => {
     expect(screen.getByText('Hybrid Theory (Remaster)')).toBeInTheDocument();
   });
 
-  it('cambia a la pestaña de boletas y abre el detalle de una boleta', () => {
+  it('cambia a la pestaña de boletas y abre el detalle de una boleta', async () => {
     renderAdmin();
 
     fireEvent.click(screen.getByRole('tab', { name: /Boletas/i }));
-    expect(screen.getByText('#1001')).toBeInTheDocument();
+    expect(await screen.findByText('#1001')).toBeInTheDocument();
 
     const botonesDetalle = screen.getAllByRole('button', { name: /Ver detalle/i });
     fireEvent.click(botonesDetalle[0]);
